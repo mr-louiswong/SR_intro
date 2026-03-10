@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Special Relativity Educational Interactive</title>
+    <style>
+        :root {
+            --primary-bg: #f4f7f6;
+            --secondary-bg: #ffffff;
+            --text-color: #333;
+            --accent-color: #3498db;
+            --ship-color: #7f8c8d;
+            --light-color: #f1c40f;
+            --observer-a-color: #e74c3c;
+            --observer-b-color: #2ecc71;
+            --font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            font-family: var(--font-family);
+            background-color: var(--primary-bg);
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        h1, h2 { text-align: center; color: #2c3e50; }
+        h1 { margin-bottom: 10px; }
+
+        .subtitle {
+            text-align: center;
+            color: #7f8c8d;
+            margin-bottom: 30px;
+            max-width: 600px;
+        }
+
+        #master-controls {
+            background-color: var(--secondary-bg);
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            width: 100%;
+            max-width: 800px;
+            margin-bottom: 30px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .slider-container {
+            width: 80%;
+            margin: 10px 0;
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        input[type=range] {
+            flex-grow: 1;
+            cursor: pointer;
+        }
+
+        #gamma-display {
+            font-weight: bold;
+            font-size: 1.2rem;
+            color: var(--accent-color);
+        }
+
+        .readout {
+            font-family: monospace;
+            background: #eee;
+            padding: 2px 5px;
+            border-radius: 4px;
+        }
+
+        .module-container {
+            width: 100%;
+            max-width: 1000px;
+            display: flex;
+            flex-direction: column;
+            gap: 40px;
+        }
+
+        .relativity-section {
+            background-color: var(--secondary-bg);
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+        }
+
+        .interactive-display {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-top: 20px;
+            margin-bottom: 20px;
+        }
+
+        @media (max-width: 768px) {
+            .interactive-display {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .observer-frame {
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .observer-frame.a { border-color: var(--observer-a-color); }
+        .observer-frame.b { border-color: var(--observer-b-color); }
+
+        .observer-label {
+            font-weight: bold;
+            margin-bottom: 10px;
+            font-size: 1.1rem;
+        }
+        .observer-frame.a .observer-label { color: var(--observer-a-color); }
+        .observer-frame.b .observer-label { color: var(--observer-b-color); }
+
+        canvas {
+            border: 1px solid #eee;
+            background-color: #fafafa;
+            border-radius: 4px;
+            width: 100%;
+            height: 250px;
+        }
+
+        .clock-readout, .length-readout {
+            margin-top: 10px;
+            font-size: 1.2rem;
+            font-weight: bold;
+        }
+
+        .explanation-text {
+            line-height: 1.7;
+            color: #555;
+            background-color: #f9f9f9;
+            padding: 20px;
+            border-left: 4px solid var(--accent-color);
+            border-radius: 4px;
+        }
+
+        .dynamic-val {
+            font-weight: bold;
+            color: var(--accent-color);
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Special Relativity Interactive Explorer</h1>
+    <div class="subtitle">Adjust the velocity slider and explore how Time Dilation and Length Contraction change the measurements in two separate conceptual blocks.</div>
+
+    <div id="master-controls">
+        <h2>Spaceship Velocity (v)</h2>
+        <div class="slider-container">
+            <span>0c</span>
+            <input type="range" id="v-slider" min="0" max="995" value="700">
+            <span>0.995c</span>
+        </div>
+        <div id="gamma-readout">
+            Current Speed: <span id="v-val" class="readout dynamic-val">0.70c</span> | 
+            Lorentz Factor (&gamma;): <span id="gamma-val" class="readout dynamic-val">1.40</span>
+        </div>
+    </div>
+
+    <div class="module-container">
+
+        <div class="relativity-section" id="dilation-section">
+            <h2>1. Time Dilation: The Light Clock Scenario</h2>
+            <p><strong>Scenario:</strong> Person B is on a spaceship. A light beam leaves the floor (event start) and reaches the ceiling (event end). By definition for Person B, this proper time is exactly 1 second.</p>
+            
+            <div class="interactive-display">
+                <div class="observer-frame a">
+                    <div class="observer-label">Observer A (At Rest)</div>
+                    <p>Watching the spaceship move</p>
+                    <canvas id="canvasA_Time"></canvas>
+                    <div class="clock-readout">Clock A: <span id="timeA_readout_A">0.00</span>s</div>
+                </div>
+
+                <div class="observer-frame b">
+                    <div class="observer-label">Observer B (On Ship)</div>
+                    <p>Inside the spaceship</p>
+                    <canvas id="canvasB_Time"></canvas>
+                    <div class="clock-readout">Clock B: <span id="timeB_readout_B">0.00</span>s</div>
+                </div>
+            </div>
+
+            <div class="explanation-text">
+                <p>The visual above shows why moving clocks must run slow to keep the speed of light constant.</p>
+                <ul>
+                    <li>For <strong>Person B (Right)</strong>, the light clock is stationary. The beam simply travels straight up and down (height). This takes <span class="readout dynamic-val">1.00s</span> by definition. (We measure proper time here).</li>
+                    <li>For <strong>Person A (Left)</strong>, the ship is moving while the light is in transit. Therefore, A sees the light beam travel a longer, <em>diagonal</em> path. Since light cannot travel faster than $c$, it must take <em>more time</em> to cover this longer distance.</li>
+                </ul>
+                <hr>
+                <p><strong>Results for this event:</strong></p>
+                <ol>
+                    <li>Clock B from Person B's perspective (Proper Time): <strong class="dynamic-val">1.00s</strong>.</li>
+                    <li>Clock A from Person A's perspective: <strong id="res_a_a">1.40s</strong> (Person A must multiply proper time by &gamma;).</li>
+                    <li>Clock A from Person B's perspective: <strong id="res_a_b">0.71s</strong> (Person B is stationary; Person A flies past B backwards at <span class="res_v">0.70c</span>. Person B sees Person A's clock ticking slowly).</li>
+                    <li>Clock B from Person A's perspective: <strong class="dynamic-val">1.00s</strong> (Person A watches Clock B tick slow for the 1.40s duration of the event).</li>
+                </ol>
+            </div>
+        </div>
+
+        <div class="relativity-section" id="contraction-section">
+            <h2>2. Length Contraction Scenario</h2>
+            <p><strong>Scenario:</strong> A spaceship has a standard, un-squished length of 100 meters (its proper length). Person B is on this ship; Person A is stationary.</p>
+
+            <div class="interactive-display">
+                <div class="observer-frame a">
+                    <div class="observer-label">Observer A (At Rest)</div>
+                    <p>Ship flying by</p>
+                    <canvas id="canvasA_Length"></canvas>
+                    <div class="length-readout">Measured Ship Length: <span id="len_readout_A">100</span>m</div>
+                </div>
+
+                <div class="observer-frame b">
+                    <div class="observer-label">Observer B (On Ship)</div>
+                    <p>Ship is stationary</p>
+                    <canvas id="canvasB_Length"></canvas>
+                    <div class="length-readout">Measured Ship Length: <span id="len_readout_B">100</span>m</div>
+                </div>
+            </div>
+
+            <div class="explanation-text">
+                <p>Length contraction (also called Lorentz contraction) only affects measurements in the direction of motion.</p>
+                <ul>
+                    <li>To <strong>Person B (Right)</strong>, they are stationary relative to the ship. A ruler taped to the wall measures its <strong>proper length</strong>: <strong class="dynamic-val">100m</strong>. It is not squished.</li>
+                    <li>To <strong>Person A (Left)</strong>, the spaceship is moving at velocity <span class="res_v">0.70c</span>. Due to relativity, Person A measures the moving space-frame to be compressed. The spaceship appears "squished" like a pancaked photograph, but only horizontally.</li>
+                </ul>
+                <hr>
+                <p><strong>Results:</strong></p>
+                <ol>
+                    <li>Spaceship length from Person B's perspective (Proper Length): <strong class="dynamic-val">100m</strong>.</li>
+                    <li>Spaceship length from Person A's perspective: <strong id="res_l_a">71.4m</strong> (Proper length <span class="readout">100m</span> / &gamma;).</li>
+                    <li>The ground below from Person B's perspective: Just as A sees the ship contract, B sees the Earth (the stationary observer) flying backward. If Person A is standing on a 100m long landing pad, B would measure that pad to be contracted to <strong id="res_l_b">71.4m</strong>.</li>
+                </ol>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const slider = document.getElementById('v-slider');
+        const vDisplay = document.getElementById('v-val');
+        const gammaDisplay = document.getElementById('gamma-val');
+
+        const canTD_A = document.getElementById('canvasA_Time');
+        const canTD_B = document.getElementById('canvasB_Time');
+        const canLC_A = document.getElementById('canvasA_Length');
+        const canLC_B = document.getElementById('canvasB_Length');
+
+        const ctxTD_A = canTD_A.getContext('2d');
+        const ctxTD_B = canTD_B.getContext('2d');
+        const ctxLC_A = canLC_A.getContext('2d');
+        const ctxLC_B = canLC_B.getContext('2d');
+
+        // Text outputs (Dilation)
+        const tAReadout = document.getElementById('timeA_readout_A');
+        const tBReadout = document.getElementById('timeB_readout_B');
+        const resAA = document.getElementById('res_a_a');
+        const resAB = document.getElementById('res_a_b');
+
+        // Text outputs (Contraction)
+        const lAReadout = document.getElementById('len_readout_A');
+        const lBReadout = document.getElementById('len_readout_B');
+        const resLA = document.getElementById('res_l_a');
+        const resLB = document.getElementById('res_l_b');
+        const resVTex = document.querySelectorAll('.res_v');
+
+        const PROPER_TIME = 1.0; // Seconds for light clock event
+        const PROPER_LENGTH = 100.0; // Meters for ship
+        const CANV_H = 250;
+        const CANV_W = 400; // Need wider for moving ship
+
+        // State variables
+        let v = 0.7; // 0 to 1c
+        let gamma = 1.40;
+        let simTime = 0; // Animation time loop
+        let isMoving = true;
+
+        function updateMath() {
+            v = slider.value / 1000.0; // Convert 0-995 slider to 0-0.995c
+            vDisplay.textContent = v.toFixed(2) + 'c';
+            
+            gamma = 1 / Math.sqrt(1 - (v * v));
+            gammaDisplay.textContent = gamma.toFixed(2);
+
+            // Time Dilation text update
+            const time_A_observes = (PROPER_TIME * gamma).toFixed(2);
+            const time_B_observes_A = (PROPER_TIME / gamma).toFixed(2); // Reciprocity!
+
+            tBReadout.textContent = PROPER_TIME.toFixed(2); // Proper time is always 1s
+            tAReadout.textContent = time_A_observes; // Person A measures dilated time
+
+            resAA.textContent = time_A_observes + 's';
+            resAB.textContent = time_B_observes_A + 's';
+            resVTex.forEach(span => span.textContent = v.toFixed(2) + 'c');
+
+            // Length Contraction text update
+            const length_A_measures = (PROPER_LENGTH / gamma).toFixed(1);
+            lBReadout.textContent = PROPER_LENGTH.toFixed(1); // Proper length is 100m
+            lAReadout.textContent = length_A_measures; // Person A measures contracted
+
+            resLA.textContent = length_A_measures + 'm';
+            resLB.textContent = length_A_measures + 'm'; // Reciprocal contraction
+
+            // Reset animation loop speed based on time dilation factor
+            // A moving clock must seem to cycle slower from observer A's point of view
+            // Normalizing proper time cycle to 2 seconds of visual animation.
+        }
+
+        function setCanvasSize(canvas, ctx) {
+            // Adjust canvas resolution for high DPI displays
+            const scale = window.devicePixelRatio;
+            canvas.style.width = CANV_W + 'px';
+            canvas.style.height = CANV_H + 'px';
+            canvas.width = CANV_W * scale;
+            canvas.height = CANV_H * scale;
+            ctx.scale(scale, scale);
+        }
+
+        function drawShipBody(ctx, x, y, width, height) {
+            ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--ship-color').trim();
+            ctx.strokeStyle = '#2c3e50';
+            ctx.lineWidth = 2;
+            
+            // Draw a simplified spaceship shape
+            ctx.beginPath();
+            ctx.moveTo(x, y); // Start top-back
+            ctx.lineTo(x + width - (height/2), y); // To nose taper
+            ctx.lineTo(x + width, y + height/2); // Tip
+            ctx.lineTo(x + width - (height/2), y + height); // To bottom taper
+            ctx.lineTo(x, y + height); // Back bottom
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // Draw windows (keep circle)
+            ctx.fillStyle = '#34495e';
+            const numWindows = 3;
+            const winRadius = 5;
+            for(let i=0; i<numWindows; i++) {
+                ctx.beginPath();
+                const winX = x + (width/(numWindows+1)) * (i+1);
+                const winY = y + height/2;
+                ctx.arc(winX, winY, winRadius, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        // --- SECTION 1: ANIMATION ---
+
+        function animateDilation() {
+            if(!isMoving) return;
+            // The simulation 'ticks' every 10ms. A 1s proper time pulse should cycle.
+            simTime += 0.01; // Increase simulation time
+
+            const shipHeight = 80;
+            const shipWidth = 120;
+            const centerY = CANV_H / 2;
+
+            // Define colors from variables
+            const lightColor = getComputedStyle(document.documentElement).getPropertyValue('--light-color').trim();
+            const observerAColor = getComputedStyle(document.documentElement).getPropertyValue('--observer-a-color').trim();
+            const observerBColor = getComputedStyle(document.documentElement).getPropertyValue('--observer-b-color').trim();
+
+            // --- Canvas B: Person B (Ship Frame - Stationary) ---
+            ctxTD_B.clearRect(0, 0, CANV_W, CANV_H);
+            const startXB = (CANV_W / 2) - (shipWidth / 2);
+            const startYB = centerY - (shipHeight / 2);
+            drawShipBody(ctxTD_B, startXB, startYB, shipWidth, shipHeight);
+
+            // Light pulse inside ship B (Stationary)
+            // Pulse takes 1 second to reach ceiling, then resets
+            let lightCycleTimeB = simTime % PROPER_TIME; // 0 to 1.0s
+            // Y position moves linearly from floor to ceiling
+            let lightYB = startYB + shipHeight - (lightCycleTimeB * shipHeight / PROPER_TIME);
+
+            // Draw light dot
+            ctxTD_B.fillStyle = lightColor;
+            ctxTD_B.beginPath();
+            ctxTD_B.arc(startXB + shipWidth/2, lightYB, 8, 0, Math.PI * 2);
+            ctxTD_B.fill();
+            ctxTD_B.fillStyle = '#000';
+            ctxTD_B.fillText("Pulse", startXB + shipWidth/2 + 12, lightYB + 3);
+
+            // Reset time display in visual
+            // In the visual, we want to reset the *animation* when proper time hits 1s.
+
+            // --- Canvas A: Person A (Observer Frame - Ship is Moving) ---
+            ctxTD_A.clearRect(0, 0, CANV_W, CANV_H);
+            
+            // Total time observed by A for the pulse cycle
+            const observedCycleTimeA = PROPER_TIME * gamma; 
+            let lightCycleTimeA = simTime % observedCycleTimeA; // 0 to cycleTimeA
+
+            // Speed of the ship determines how far A sees it travel
+            const distanceShipTravels = v * CANV_W; // Simplified distance visual scale
+
+            // The 'event start' point for Canvas A
+            const startXA = 40; 
+            const startYA =centerY - (shipHeight / 2);
+            
+            // Draw diagonal path background
+            const endPathXA = startXA + distanceShipTravels;
+            const endPathYA = startYA; // Ceiling relative to ship start y
+
+            ctxTD_A.strokeStyle = '#ddd';
+            ctxTD_A.setLineDash([5, 5]);
+            ctxTD_A.beginPath();
+            ctxTD_A.moveTo(startXA + shipWidth/2, startYA + shipHeight); // Floor
+            ctxTD_A.lineTo(startXA + distanceShipTravels + shipWidth/2, endPathYA); // Ceiling (diag)
+            ctxTD_A.stroke();
+            ctxTD_A.setLineDash([]);
+
+            // Draw current ship body (moving linearly based on cycle progress)
+            // The ship moves forward based on v * time elapsed in A's frame
+            let shipCurrentXA = startXA + (v * CANV_W * lightCycleTimeA / observedCycleTimeA);
+            drawShipBody(ctxTD_A, shipCurrentXA, startYA, shipWidth, shipHeight);
+
+            // Draw light pulse
+            // Light position inside ship moves UP at a rate observed by A
+            // Light must hit ceiling *exactly* at shipCurrentXA + shipWidth/2
+            let lightYA = startYA + shipHeight - (lightCycleTimeA * shipHeight / observedCycleTimeA);
+            
+            ctxTD_A.fillStyle = observerAColor; // Highlight light dot in Frame A
+            ctxTD_A.beginPath();
+            ctxTD_A.arc(shipCurrentXA + shipWidth/2, lightYA, 8, 0, Math.PI * 2);
+            ctxTD_A.fill();
+            
+            requestAnimationFrame(animateDilation);
+        }
+
+        // --- SECTION 2: STATIC DRAWING ---
+
+        function drawContractionStatic() {
+            const shipHeight = 80;
+            const centerY = CANV_H / 2;
+            const properWidth = 120;
+            
+            const startYA = centerY - (shipHeight / 2);
+
+            // Drawing for B (Standard / Proper)
+            ctxLC_B.clearRect(0, 0, CANV_W, CANV_H);
+            const startXB = (CANV_W / 2) - (properWidth / 2);
+            drawShipBody(ctxLC_B, startXB, startYA, properWidth, shipHeight);
+            
+            // Ruler B (Proper length)
+            ctxLC_B.fillStyle = '#000';
+            ctxLC_B.fillRect(startXB, centerY + shipHeight/2 + 10, properWidth, 4);
+            ctxLC_B.fillText("100m (Proper Length)", (CANV_W/2) - 40, centerY + shipHeight/2 + 25);
+
+
+            // Drawing for A (Contracted)
+            ctxLC_A.clearRect(0, 0, CANV_W, CANV_H);
+            const contractedWidth = properWidth / gamma; // Squish horizontially
+            const startXA = (CANV_W / 2) - (contractedWidth / 2);
+            drawShipBody(ctxLC_A, startXA, startYA, contractedWidth, shipHeight);
+
+            // Ruler A (Measured length)
+            ctxLC_A.fillStyle = '#000';
+            ctxLC_A.fillRect(startXA, centerY + shipHeight/2 + 10, contractedWidth, 4);
+            ctxLC_A.fillText(`${PROPER_LENGTH / gamma.toFixed(1)}m (Contracted)`, (CANV_W/2) - 40, centerY + shipHeight/2 + 25);
+        }
+
+        // --- SETUP ---
+        function init() {
+            setCanvasSize(canTD_A, ctxTD_A);
+            setCanvasSize(canTD_B, ctxTD_B);
+            setCanvasSize(canLC_A, ctxLC_A);
+            setCanvasSize(canLC_B, ctxLC_B);
+            
+            ctxTD_A.font = "14px monospace";
+            ctxTD_B.font = "14px monospace";
+            ctxLC_A.font = "14px monospace";
+            ctxLC_B.font = "14px monospace";
+
+            updateMath(); // Get initial values
+            drawContractionStatic(); // Draw initial static shapes
+            animateDilation(); // Start animation loop
+        }
+
+        slider.addEventListener('input', () => {
+            updateMath();
+            drawContractionStatic(); // Update static section shapes immediately
+        });
+        
+        // Start everything
+        init();
+
+    </script>
+</body>
+</html>
